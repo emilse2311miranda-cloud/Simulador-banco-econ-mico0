@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Crédito Banco Económico</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #fff;
+        color: #333;
+        margin: 0;
+        padding: 0;
+    }
+    header {
+        background-color: #C8102E;
+        color: white;
+        text-align: center;
+        padding: 20px;
+    }
+    header img {
+        height: 50px;
+        vertical-align: middle;
+    }
+    h1 {
+        margin: 10px 0 0 0;
+        font-size: 22px;
+    }
+    .container {
+        max-width: 900px;
+        margin: 20px auto;
+        padding: 20px;
+        border: 2px solid #C8102E;
+        border-radius: 10px;
+    }
+    label {
+        display: block;
+        margin-top: 10px;
+    }
+    input, select, button {
+        padding: 8px;
+        width: 100%;
+        margin-top: 5px;
+        margin-bottom: 10px;
+        font-size: 16px;
+    }
+    button {
+        background-color: #C8102E;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    button:hover {
+        background-color: #A00A20;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    table, th, td {
+        border: 1px solid #C8102E;
+    }
+    th, td {
+        padding: 8px;
+        text-align: center;
+    }
+    th {
+        background-color: #C8102E;
+        color: white;
+    }
+    @media (max-width: 600px) {
+        th, td {
+            font-size: 12px;
+            padding: 5px;
+        }
+        h1 {
+            font-size: 18px;
+        }
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <img src="logo_banco.png" alt="Banco Económico Logo">
+    <h1>Simulador de Crédito Banco Económico – Prueba los 3 Métodos</h1>
+</header>
+
+<div class="container">
+    <label for="metodo">Selecciona el método:</label>
+    <select id="metodo">
+        <option value="frances">Francés</option>
+        <option value="aleman">Alemán</option>
+        <option value="americano">Americano</option>
+    </select>
+
+    <label for="monto">Monto (Bs):</label>
+    <input type="number" id="monto" value="25000">
+
+    <label for="tasa">Tasa anual (%):</label>
+    <input type="number" id="tasa" value="21">
+
+    <label for="plazo">Plazo (años):</label>
+    <input type="number" id="plazo" value="3">
+
+    <label for="tipo">Tipo de crédito:</label>
+    <input type="text" id="tipo" value="Consumo">
+
+    <button onclick="calcularCuotas()">Calcular</button>
+
+    <div id="resultado"></div>
+    <button onclick="descargarExcel()">Descargar Excel</button>
+    <button onclick="descargarPDF()">Descargar PDF</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+function calcularCuotas() {
+    let metodo = document.getElementById('metodo').value;
+    let monto = parseFloat(document.getElementById('monto').value);
+    let tasa = parseFloat(document.getElementById('tasa').value) / 100;
+    let plazo = parseInt(document.getElementById('plazo').value);
+    let meses = plazo * 12;
+    let resultadoHTML = '<table><tr><th>Mes</th><th>Cuota</th><th>Interés</th><th>Amortización</th><th>Saldo</th></tr>';
+
+    let saldo = monto;
+
+    for(let i=1;i<=meses;i++){
+        let cuota, interes, amortizacion;
+        switch(metodo){
+            case 'frances':
+                let tasa_mensual = tasa/12;
+                cuota = (monto*tasa_mensual)/(1-Math.pow(1+tasa_mensual,-meses));
+                interes = saldo*tasa_mensual;
+                amortizacion = cuota - interes;
+                saldo -= amortizacion;
+                break;
+            case 'aleman':
+                amortizacion = monto/meses;
+                interes = saldo*(tasa/12);
+                cuota = amortizacion + interes;
+                saldo -= amortizacion;
+                break;
+            case 'americano':
+                interes = monto*(tasa/12);
+                amortizacion = i===meses ? monto : 0;
+                cuota = interes + amortizacion;
+                saldo -= amortizacion;
+                break;
+        }
+        if(saldo<0) saldo=0;
+        resultadoHTML += `<tr>
+            <td>${i}</td>
+            <td>${cuota.toFixed(2)}</td>
+            <td>${interes.toFixed(2)}</td>
+            <td>${amortizacion.toFixed(2)}</td>
+            <td>${saldo.toFixed(2)}</td>
+        </tr>`;
+    }
+    resultadoHTML += '</table>';
+    document.getElementById('resultado').innerHTML = resultadoHTML;
+}
+
+function descargarExcel() {
+    let table = document.querySelector("table");
+    if(!table) return alert("Primero calcula las cuotas.");
+    let wb = XLSX.utils.table_to_book(table, {sheet:"Cuotas"});
+    XLSX.writeFile(wb, "Simulador_Banco_Economico.xlsx");
+}
+
+function descargarPDF() {
+    let { jsPDF } = window.jspdf;
+    let doc = new jsPDF();
+    doc.html(document.querySelector('.container'), {
+        callback: function (doc) {
+            doc.save("Simulador_Banco_Economico.pdf");
+        },
+        x: 10,
+        y: 10
+    });
+}
+</script>
+
+</body>
+</html>
